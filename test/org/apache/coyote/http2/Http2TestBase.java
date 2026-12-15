@@ -129,6 +129,7 @@ public abstract class Http2TestBase extends TomcatBaseTest {
     protected Http2Protocol http2Protocol;
 
     private long pingAckDelayMillis = 0;
+    private boolean autoAckSettings = true;
 
 
     protected void setPingAckDelayMillis(long delay) {
@@ -683,6 +684,11 @@ public abstract class Http2TestBase extends TomcatBaseTest {
         openClientConnection(tls, null);
     }
 
+    protected void openClientConnection(boolean tls, boolean autoAckSettings) throws IOException {
+        openClientConnection(tls, null);
+        this.autoAckSettings = autoAckSettings;
+    }
+
     protected void openClientConnection(boolean tls, String sniHostName) throws IOException {
         SocketFactory socketFactory = tls ? TesterSupport.configureClientSsl() : SocketFactory.getDefault();
         // Open a connection
@@ -698,6 +704,7 @@ public abstract class Http2TestBase extends TomcatBaseTest {
             sslSocket.setSSLParameters(sslParameters);
         }
         s.setSoTimeout(30000);
+        autoAckSettings = true;
 
         os = new BufferedOutputStream(s.getOutputStream());
         InputStream is = s.getInputStream();
@@ -1226,7 +1233,9 @@ public abstract class Http2TestBase extends TomcatBaseTest {
                 trace.append("0-Settings-Ack\n");
             } else {
                 trace.append("0-Settings-End\n");
-                sendSettings(0, true);
+                if (autoAckSettings) {
+                    sendSettings(0, true);
+                }
             }
         }
 
